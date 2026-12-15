@@ -7,12 +7,12 @@ import { DayStream } from './components/stream/DayStream';
 import { TasksView, type TaskRange } from './components/tasks/TasksView';
 import { PinnedSection } from './components/stream/PinnedSection';
 import { NotebookProvider, useNotebook } from './components/notebook/NotebookContext';
-import { TagsView } from './components/notebook/TagsView';
+const TagsView = lazy(() => import('./components/notebook/TagsView').then(m => ({ default: m.TagsView })));
 import { NoteEditModal } from './components/notebook/LazyNoteEditModal';
 import type { SettingsSection } from './components/profile/ProfileView';
 import type { ActiveTab } from './components/navigation/BottomDock';
 import { ToastContainer } from './components/ui/Toast';
-import { AssistantDock } from './components/assistant/AssistantDock';
+const AssistantDock = lazy(() => import('./components/assistant/AssistantDock').then(m => ({ default: m.AssistantDock })));
 import { startMcpBridge } from './lib/ai/mcpBridge';
 import { DATA_CHANGED_EVENT } from './lib/ai/refresh';
 import { FocusDesktopListener, FocusMiniBar, FocusTaskListener } from './components/focus/FocusMiniBar';
@@ -636,7 +636,7 @@ export function App() {
     } catch {
       return;
     }
-    const timer = window.setTimeout(() => setOnboardingOpen(true), 900);
+    const timer = window.setTimeout(() => setOnboardingOpen(true), 180);
     return () => window.clearTimeout(timer);
   }, [locked]);
 
@@ -962,7 +962,7 @@ export function App() {
       <ToastContainer />
 
       {/* Floating assistant mascot at the bottom corner of the main container beside the sidebar */}
-      <AssistantDock hidden={settingsOpen} />
+      <Suspense fallback={null}><AssistantDock hidden={settingsOpen} /></Suspense>
 
       {/* A running focus session follows the user into every other section. */}
       <FocusMiniBar hidden={activeTab === 'focus'} onOpen={openFocusView} />

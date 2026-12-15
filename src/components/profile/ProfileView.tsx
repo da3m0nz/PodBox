@@ -612,7 +612,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <RiShieldCheckLine className="w-5 h-5 text-primary" />
             </div>
             <div>
-              <p className="text-sm font-bold text-foreground">پادباکس (PodBox) • نسخه ۰.۲.۰</p>
+              <p className="text-sm font-bold text-foreground">پادباکس (PodBox) • نسخه ۰.۲.۱</p>
               <p className="text-[10.5px] text-muted-foreground">دستیار شخصی مدیریت کارها و یادداشت‌های روزانه</p>
             </div>
           </div>
@@ -636,7 +636,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="p-4 rounded-2xl border border-border/60 bg-card/55 space-y-3.5 shadow-2xs">
           <div className="border-b border-border/60 pb-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-foreground">نسخه ۰.۲.۰</span>
+              <span className="text-xs font-bold text-foreground">نسخه ۰.۲.۱</span>
             </div>
             <ul className="text-xs text-muted-foreground space-y-2 mt-2.5 list-disc list-inside leading-relaxed">
               <li>نسخهٔ دسکتاپ با Rust و Tauri</li>
@@ -1017,7 +1017,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </SettingsGroup>
 
       <p className="pb-1 text-center text-[9.5px] text-muted-foreground/70">
-        پادباکس · نسخه ۰.۲.۰
+        پادباکس · نسخه ۰.۲.۱
       </p>
 
       <input

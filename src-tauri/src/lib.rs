@@ -84,7 +84,25 @@ async fn export_json(app: AppHandle, json: String) -> Result<bool, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let context = tauri::generate_context!();
     let builder = tauri::Builder::default();
+    // On Linux drawing an empty WebKit view can block GTK waiting for the
+    // first backing store. Let WebKit load the local document before mapping.
+    #[cfg(target_os = "linux")]
+    let (builder, context) = {
+        let mut context = context;
+        context.config_mut().app.windows[0].visible = false;
+        let shown = std::sync::atomic::AtomicBool::new(false);
+        let builder = builder.on_page_load(move |view, payload| {
+            if view.label() == "main"
+                && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
+                && !shown.swap(true, std::sync::atomic::Ordering::Relaxed)
+            {
+                let _ = view.window().show();
+            }
+        });
+        (builder, context)
+    };
     #[cfg(windows)]
     let builder = builder.plugin(tauri_plugin_taskbar::init());
     #[cfg(windows)]
@@ -111,6 +129,6 @@ pub fn run() {
             load_snapshot,
             export_json
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("Unable to launch PodBox");
 }
