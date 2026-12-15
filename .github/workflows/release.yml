@@ -33,6 +33,9 @@ jobs:
           java-version: '21'
       - if: matrix.platform == 'android'
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
       - if: matrix.platform == 'android'
         run: |
           rustup target add aarch64-linux-android
