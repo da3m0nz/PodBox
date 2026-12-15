@@ -32,10 +32,12 @@ jobs:
           distribution: temurin
           java-version: '21'
       - if: matrix.platform == 'android'
+        uses: android-actions/setup-android@v3
+      - if: matrix.platform == 'android'
         run: |
           rustup target add aarch64-linux-android
-          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
-          sdkmanager "platforms;android-36" "platforms;android-37.0" "build-tools;36.0.0" "build-tools;37.0.0"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          sdkmanager "ndk;27.2.12479018" "platforms;android-36" "platforms;android-37.0" "build-tools;36.0.0" "build-tools;37.0.0"
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - shell: bash
