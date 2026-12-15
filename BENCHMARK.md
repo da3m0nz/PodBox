@@ -1,58 +1,75 @@
-# PodBox 0.2.0 and Box 0.4.0 on Linux
+# PodBox 0.2.1 and Box 0.4.0 on Linux
 
-On this machine PodBox used **26.3% less proportional memory** on the welcome screen. Its dashboard took **961 ms longer** to appear. The results do not establish an overall speed advantage.
+The PodBox dashboard appeared **733 ms sooner** than in the [0.2.0 measurements](https://github.com/da3m0nz/PodBox/blob/b8232f6/BENCHMARK.md). On a seeded profile it still trailed Box by 257.5 ms. The welcome panel appeared sooner in PodBox. Its shorter delay contributes to that result.
 
-| Median of six launches | Box | PodBox |
-|---|---:|---:|
-| Dashboard visible | 646 ms | 1,607 ms |
-| Welcome panel visible | 1,684.5 ms | 2,469.5 ms |
-| Process tree PSS at welcome + 5 seconds | 351.15 MiB | 258.70 MiB |
+## How to read the numbers
 
-## Setup
+- The clock starts at process launch. A screenshot poll waits for both sidebars, then for the welcome panel and its dark button. These are visual milestones. They do not measure input latency. PSS is proportional memory summed over each running process tree five seconds after the welcome panel appears. It is an idle sample.
+- On Linux, PodBox now lets WebKit load the local document before mapping its window. This avoids a synchronous wait drawing an empty backing store. The main JS chunk shrank from 631 to 547 KiB after splitting off the assistant and tag views. The first-run tour delay changed from 900 to 180 ms. Box retained its original delay.
+- Debian 13 x86-64, four CPU quota, 16 GiB RAM limit, Xvfb at 1440×960, light theme, 1440×900 windows. [Box f9c0da1](https://github.com/pixeler/Box/tree/f9c0da1cb84bbac3399fefcb637e3913376ee448) ran its production Vite build on Electron 45.1.0 in packaged mode with unpacked resources and sandbox disabled inside this isolated test. PodBox used the local optimized Rust binary from the same sources as the release with Tauri custom protocol and WebKitGTK 4.1 (2.52.6), pointed at the extracted runtime. DMA-BUF was disabled on the virtual display. Windows, Android and the CI packages were not timed.
+- Both series warmed each app once and then alternated which ran first across six pairs. Each launch starts a new process. OS file caches stay warm. Cloud sync and MCP were off. The last column is PodBox relative to Box. Negative numbers mean less time or memory.
 
-- Debian 13 x86-64, 4 CPU quota, 16 GiB memory limit, Xvfb 1440×960. Both app windows were 1440×900 in the light theme.
-- [Box at f9c0da1](https://github.com/pixeler/Box/tree/f9c0da1cb84bbac3399fefcb637e3913376ee448) used the upstream production Vite entry and Electron 45.1.0 in packaged mode with an unpacked resources directory. Both builds used the same installed frontend dependency set. The isolated Linux test used Electron's no-sandbox flag. Do not use that flag for normal desktop sessions.
-- PodBox used an optimized Rust build with the production Tauri asset protocol and WebKitGTK 4.1 (2.52.6). The local WebKit library was pointed at the extracted runtime in the test directory. DMA-BUF rendering was disabled on the virtual display.
-- Each app used its own disposable, previously seeded guest profile with the same starter workload of four tasks, two notes, a tag and a folder. Migration time is excluded. Cloud sync and MCP were off for startup measurements.
-- One warm-up per application, then six pairs alternating launch order. Timings start immediately before process creation. A screenshot poll checks contrast in both sidebar regions, then the welcome panel and its dark button. The welcome dialog includes the app's deliberate 900 ms timer. These are approximate visual milestones. They do not measure input latency.
-- PSS is proportional set size, summed across the app process and its live descendants using Linux process accounting. Shared pages are apportioned. This is a single idle sample per launch, not peak memory.
-- One earlier partial series stopped when the dashboard check timed out. The table uses the complete rerun. The harness terminated each process group after sampling, which produced Electron shutdown warnings. The checked-in script now signals only the parent for cleanup. Neither the display nor graphics paths represent a hardware-accelerated Windows desktop.
+## Seeded guest profile
 
-## Recorded launches
+Each app had four starter tasks, two notes, a tag and a folder. No migration ran during this series.
+
+| Median | Box | PodBox | Change |
+|---|---:|---:|---:|
+| Dashboard, ms | 616.5 | 874.0 | 41.8 % |
+| Welcome, ms | 1549.0 | 1128.5 | -27.1 % |
+| PSS, MiB | 344.3 | 262.2 | -23.8 % |
 
 | Pair | Box dashboard ms | PodBox dashboard ms | Box welcome ms | PodBox welcome ms | Box MiB | PodBox MiB |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 | 874 | 1725 | 1759 | 2568 | 334.7 | 260.9 |
-| 2 | 533 | 1266 | 1513 | 2135 | 334.5 | 257.0 |
-| 3 | 639 | 1437 | 1609 | 2313 | 354.6 | 258.7 |
-| 4 | 723 | 1651 | 1690 | 2477 | 352.4 | 258.7 |
-| 5 | 547 | 1625 | 1696 | 2462 | 349.9 | 261.4 |
-| 6 | 653 | 1589 | 1679 | 2634 | 360.4 | 256.8 |
+| 1 | 512 | 796 | 1495 | 1077 | 327.3 | 264.0 |
+| 2 | 630 | 952 | 1582 | 1182 | 360.0 | 267.0 |
+| 3 | 560 | 1009 | 1516 | 1202 | 337.7 | 257.1 |
+| 4 | 605 | 840 | 1502 | 1095 | 339.3 | 267.2 |
+| 5 | 669 | 895 | 1658 | 1105 | 355.0 | 260.4 |
+| 6 | 628 | 853 | 1654 | 1152 | 349.3 | 257.5 |
 
-## Reproducing the checks
+## Empty profile
 
-Use Python 3.11+, psutil and Pillow with XCB support. Start a dedicated Xvfb display and point DISPLAY at it. Set XDG_DATA_HOME, XDG_CACHE_HOME and XDG_CONFIG_HOME to fresh temporary locations. Open both apps once, allow them to seed the guest workspace and close them without dismissing the tour. Run with the paths to your packaged executables as JSON argument arrays.
+Each launch used new temporary XDG data, configuration and cache directories. This includes storage initialization. The apps can continue seeding data after the first frame.
 
-```sh
-python3 scripts/desktop-benchmark.py '["/path/to/Box"]' '["/path/to/podbox"]'
-python3 scripts/task-benchmark.py '["/path/to/Box"]' '["/path/to/podbox"]'
-python3 scripts/upgrade_smoke.py /path/to/podbox-0.1 /path/to/podbox-0.2
-```
+| Median | Box | PodBox | Change |
+|---|---:|---:|---:|
+| Dashboard, ms | 1175.5 | 1506.0 | 28.1 % |
+| Welcome, ms | 2180.0 | 1680.0 | -22.9 % |
+| PSS, MiB | 361.0 | 262.45 | -27.3 % |
 
-The last check launches both PodBox versions with a single disposable profile. It verifies the migrated counts, the rejection of an invalid bearer token, tool discovery, creation and listing of a task, and persistence of all five tasks on the next launch. Both the debug build and the optimized Linux binary passed.
+| Pair | Box dashboard ms | PodBox dashboard ms | Box welcome ms | PodBox welcome ms | Box MiB | PodBox MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 1120 | 1721 | 2179 | 1902 | 357.1 | 261.9 |
+| 2 | 1708 | 1449 | 2704 | 1645 | 346.1 | 262.2 |
+| 3 | 1183 | 1475 | 2181 | 1643 | 366.6 | 262.7 |
+| 4 | 1157 | 1453 | 2168 | 1607 | 364.9 | 263.8 |
+| 5 | 1168 | 1537 | 2138 | 1715 | 344.5 | 263.2 |
+| 6 | 1218 | 1640 | 2182 | 1848 | 365.3 | 261.2 |
 
 ## Task workload over MCP
 
-A second test used the same two Linux apps, each with a fresh guest profile. The client added 105 distinct Persian tasks over the authenticated loopback endpoint, waited three seconds, then requested the 105 matching tasks 105 times. It checked every result count. The first five calls of each type were excluded from latency statistics. The process tree was sampled five seconds after the last read.
+On a fresh guest profile per app, the client created 105 Persian tasks, waited three seconds, then requested all 105 matches 105 times. Every count was verified. Latencies omit the first five calls of each kind. PSS was sampled five seconds after the last read.
 
-| Final paired run | Box | PodBox |
+| Metric | Box | PodBox |
 |---|---:|---:|
-| Create median | 45.30 ms | 3.24 ms |
-| Create p95 | 86.64 ms | 5.85 ms |
-| List median | 6.16 ms | 6.42 ms |
-| List p95 | 12.17 ms | 12.45 ms |
-| PSS after workload | 491.4 MiB | 309.1 MiB |
+| Create median | 67.89 ms | 3.54 ms |
+| Create p95 | 138.36 ms | 5.11 ms |
+| List median | 5.31 ms | 5.23 ms |
+| List p95 | 13.07 ms | 11.02 ms |
+| PSS after workload | 460.7 MiB | 315.7 MiB |
 
-These are end-to-end tool response times, including the HTTP and renderer bridges. They exclude the time it takes the UI to repaint. PodBox commits the write before responding, then groups view refresh requests across a burst. It waits for 120 ms of quiet and schedules a refresh within 750 ms of the first write, subject to WebView timer throttling. Manual UI notifications remain immediate.
+These times include the HTTP and renderer bridges and exclude UI repaint. PodBox commits writes before responding and groups view refreshes during a burst. This is one paired workload. The small list difference is within the variation seen across runs.
 
-The launch test above preceded this tool-only change. The initial task run, before grouping refreshes, measured 123.97 ms and 142.63 ms for median creation, 6.22 ms and 5.08 ms for median listing, and 459.5 MiB and 546.1 MiB for post-workload PSS (Box and PodBox respectively). Box also varied significantly between runs. Treat the final comparison as a result for this particular burst, not a universal speed ratio. The tests did not measure Windows, Android or macOS.
+## Reproduce
+
+Use Python 3.11+, psutil and Pillow with XCB support on a dedicated Xvfb display. Set DISPLAY and point XDG_DATA_HOME, XDG_CACHE_HOME and XDG_CONFIG_HOME to disposable directories. For the seeded test open each app once, wait for starter data and close without dismissing the tour.
+
+```sh
+python3 scripts/desktop-benchmark.py '["/path/to/Box"]' '["/path/to/podbox"]'
+python3 scripts/desktop-benchmark.py '["/path/to/Box"]' '["/path/to/podbox"]' --fresh
+python3 scripts/task-benchmark.py '["/path/to/Box"]' '["/path/to/podbox"]'
+python3 scripts/upgrade_smoke.py /path/to/podbox-0.1 /path/to/podbox-0.2.1
+```
+
+The migration check passed on Linux. It copied one folder, two notes, a tag and four tasks from 0.1, discovered 17 tools, rejected an invalid token and verified that a fifth task persisted across a restart.

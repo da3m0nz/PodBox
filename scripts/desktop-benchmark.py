@@ -1,6 +1,8 @@
 """Measure the Persian welcome panel on a dedicated 1440x960 Xvfb display.
 Requires psutil and Pillow with XCB support. Run only with disposable XDG paths.
 The two arguments are JSON argv arrays for Box and PodBox, respectively.
+Append --fresh to allocate new XDG folders per launch, including warmups.
+This includes first-run initialization but does not flush OS disk caches.
 """
 import json
 import os
@@ -9,6 +11,7 @@ import statistics
 import subprocess
 import sys
 import time
+import tempfile
 
 import psutil
 from PIL import ImageGrab
@@ -36,9 +39,19 @@ def ready(dashboard=False):
 
 
 def run(name):
+    if "--fresh" in sys.argv[3:]:
+        with tempfile.TemporaryDirectory(prefix="podbox-bench-") as root:
+            env = dict(os.environ, XDG_DATA_HOME=os.path.join(root, "data"),
+                       XDG_CACHE_HOME=os.path.join(root, "cache"),
+                       XDG_CONFIG_HOME=os.path.join(root, "config"))
+            return measure(name, env)
+    return measure(name, os.environ)
+
+
+def measure(name, env):
     assert not ready(), "Display must be empty before launching"
     start = time.monotonic()
-    app = subprocess.Popen(commands[name], start_new_session=True,
+    app = subprocess.Popen(commands[name], env=env, start_new_session=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         while not ready(True):
