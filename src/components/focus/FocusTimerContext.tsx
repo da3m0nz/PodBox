@@ -4,7 +4,7 @@ import type { FocusSession } from '@/types/models';
 import { getTodayJalaliKey, toPersianDigits } from '@/lib/jalali';
 import { playFocusFinishSound, playFocusStartSound } from '@/lib/sound';
 import { notifyFocus, setTaskbarTimerBadge } from '@/lib/focusDesktop';
-import { desktop } from '@/lib/desktop';
+import { windowsFocus as desktop } from '@/lib/native';
 import { AmbientAudioEngine } from '@/lib/ambientAudio';
 import {
   describeAmbientSelection,

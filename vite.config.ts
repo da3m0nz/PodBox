@@ -36,6 +36,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 900,
     modulePreload: { polyfill: false },
     rollupOptions: {
+      input: {main: path.resolve(__dirname,"index.html"), focus: path.resolve(__dirname,"focus.html")},
       output: {
         /**
          * Keep the boot graph small. React, Supabase, icons and the local DB

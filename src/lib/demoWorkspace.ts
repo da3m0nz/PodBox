@@ -1,3 +1,5 @@
+import { isTauri } from "@tauri-apps/api/core";
+import { storage } from "./db/sqlite";
 import { SecondBrainDatabase } from '@/lib/db/dexie';
 import { DEMO_DB_NAME, setDemoMode } from '@/lib/demoMode';
 import { addJalaliDays, getTodayJalaliKey } from '@/lib/jalali';
@@ -625,6 +627,11 @@ async function seedDemoWorkspace(target: SecondBrainDatabase): Promise<void> {
  * every screen opens against the demo database; the real one is untouched.
  */
 export async function enterDemoMode(): Promise<void> {
+  if (isTauri()) {
+    await storage({op:"seed",value:{tags:TAGS,boxes:BOXES,notes:NOTES,tasks:TASKS,events:EVENTS,focus_sessions:FOCUS_SESSIONS}},true);
+    setDemoMode(true);
+    return;
+  }
   const demoDb = new SecondBrainDatabase(DEMO_DB_NAME);
   try {
     await demoDb.open();

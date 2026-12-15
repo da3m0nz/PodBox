@@ -1,0 +1,24 @@
+{
+  "bundle": { "resources": ["icons/taskbar/*.ico"] },
+  "plugins": {
+    "taskbar": {
+      "autoAttach": true,
+      "windowLabel": "main",
+      "events": { "previous": "focus-sound", "toggle": "focus-toggle", "next": "focus-picker" },
+      "tooltips": {
+        "previous": "قطع یا پخش صدا",
+        "play": "ادامه تمرکز",
+        "pause": "مکث",
+        "next": "انتخاب صدا"
+      },
+      "icons": {
+        "previous": "icons/taskbar/sound-on.ico",
+        "previousDisabled": "icons/taskbar/sound-on.ico",
+        "play": "icons/taskbar/play.ico",
+        "pause": "icons/taskbar/pause.ico",
+        "next": "icons/taskbar/sound-change.ico",
+        "nextDisabled": "icons/taskbar/sound-change.ico"
+      }
+    }
+  }
+}

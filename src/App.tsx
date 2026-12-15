@@ -619,7 +619,9 @@ export function App() {
 
   // The desktop shell hosts the MCP server; the tools live down here, so this
   // bridge has to stay up for the whole session.
-  useEffect(() => startMcpBridge(), []);
+  useEffect(() => {
+    if (!locked) return startMcpBridge();
+  }, [locked]);
 
   // Seeding and the first-run tour only run once the data has an owner.
   const lockedRef = useRef(locked);

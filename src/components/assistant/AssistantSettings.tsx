@@ -9,7 +9,8 @@ import {
   RiRefreshLine,
   RiShieldCheckLine,
 } from '@remixicon/react';
-import { desktop, type McpStatus } from '@/lib/desktop';
+import { mcp as nativeMcp } from "@/lib/native";
+import { type McpStatus } from '@/lib/desktop';
 import {
   AI_PROVIDERS,
   isAiConfigured,
@@ -55,10 +56,10 @@ export const AssistantSettings: React.FC<AssistantSettingsProps> = ({ onSaved, s
 
   const preset = providerPreset(config.provider);
   const ready = isAiConfigured(config);
-  const mcpSupported = Boolean(desktop?.mcp);
+  const mcpSupported = Boolean(nativeMcp);
 
   useEffect(() => {
-    const bridge = desktop?.mcp;
+    const bridge = nativeMcp;
     if (!bridge) return;
     bridge.getStatus().then(setMcp).catch(() => setMcp({ ...emptyMcp }));
   }, []);
@@ -123,17 +124,23 @@ export const AssistantSettings: React.FC<AssistantSettingsProps> = ({ onSaved, s
   };
 
   const toggleMcp = async () => {
-    const bridge = desktop?.mcp;
+    const bridge = nativeMcp;
     if (!bridge) return;
-    const next = await bridge.setEnabled(!mcp.enabled);
+    const next = await bridge.setEnabled(!mcp.enabled).catch(() => null);
+    if (!next) {
+      toast.show('اتصال برقرار نشد. درگاه‌های محلی ۷۳۳۱ تا ۷۳۴۰ را بررسی کنید.');
+      return;
+    }
     setMcp(next);
     toast.show(next.running ? 'سرور MCP روشن شد' : 'سرور MCP خاموش شد');
   };
 
   const rotateToken = async () => {
-    const bridge = desktop?.mcp;
+    const bridge = nativeMcp;
     if (!bridge) return;
-    setMcp(await bridge.rotateToken());
+    const next = await bridge.rotateToken().catch(() => null);
+    if (!next) return toast.show('ساخت توکن انجام نشد');
+    setMcp(next);
     toast.show('توکن تازه ساخته شد؛ کلاینت‌ها را به‌روز کن');
   };
 
@@ -141,7 +148,7 @@ export const AssistantSettings: React.FC<AssistantSettingsProps> = ({ onSaved, s
     ? JSON.stringify(
         {
           mcpServers: {
-            box: {
+            podbox: {
               type: 'http',
               url: mcp.url,
               headers: { Authorization: `Bearer ${mcp.token ?? ''}` },
@@ -348,7 +355,7 @@ export const AssistantSettings: React.FC<AssistantSettingsProps> = ({ onSaved, s
           <div>
             <h3 className="text-[12.5px] font-semibold text-foreground">اتصال MCP</h3>
             <p className="mt-0.5 text-[10.5px] leading-relaxed text-subtle">
-              اتصال مستقیم Claude Desktop، Cursor و کلاینت‌های MCP به داده‌های جعبه
+              کلاینت‌های دارای توکن می‌توانند داده‌های پادباکس را بخوانند، تغییر دهند و حذف کنند. توکن را فقط به برنامه‌های مورد اعتماد بدهید.
             </p>
           </div>
           <Switch

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <meta charset="utf-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+  />
+  <style>
+    body {
+      margin: 0;
+      background: #113c3b;
+      color: #fff;
+      font: 14px Tahoma;
+      user-select: none;
+    }
+    header,
+    nav {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      margin: 9px 12px;
+    }
+    span {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    strong {
+      font: bold 20px monospace;
+      color: #bcf7c8;
+    }
+    button {
+      border: 0;
+      border-radius: 7px;
+      padding: 6px;
+      background: #265351;
+      color: white;
+      cursor: pointer;
+      flex: 1;
+      font: 12px Tahoma;
+    }
+    button:hover {
+      background: #36736b;
+    }
+  </style>
+  <header data-tauri-drag-region>
+    <span data-tauri-drag-region>تمرکز</span><strong dir="ltr">--:--</strong>
+  </header>
+  <nav>
+    <button id="toggle">مکث</button><button id="add-minute">۱+ دقیقه</button
+    ><button id="sound">صدا</button><button id="sound-picker">انتخاب</button
+    ><button id="open">نمایش</button>
+  </nav>
+  <script type="module" src="/src/focus.ts"></script>
+</html>

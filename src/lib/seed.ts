@@ -40,6 +40,7 @@ const isSignedIn = async (): Promise<boolean> => {
   // The storage check works offline and covers an expired token; getSession()
   // is the authoritative local answer when storage is readable.
   if (hasStoredAuthSession()) return true;
+  if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) return false;
 
   try {
     const { supabase } = await import('./supabase');

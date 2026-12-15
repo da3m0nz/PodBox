@@ -1,14 +1,11 @@
 /**
- * Renderer half of the MCP bridge. The Electron main process owns the local
- * HTTP server, because only it can listen on a socket; the data still lives in
- * IndexedDB here, so every MCP tool call is handed to this module and executed
- * through the very same tool catalogue the chat assistant uses.
+ * Renderer half of the MCP bridge. Rust serves localhost requests and forwards
+ * them through the same tool catalogue as the assistant.
  */
-import { desktop } from '@/lib/desktop';
+import { mcp } from '@/lib/native';
 import { AI_TOOLS, runTool } from './tools';
 
 export function startMcpBridge(): () => void {
-  const mcp = desktop?.mcp;
   if (!mcp) return () => {};
 
   mcp.setTools(
@@ -16,11 +13,11 @@ export function startMcpBridge(): () => void {
       name: tool.name,
       description: tool.description,
       inputSchema: tool.inputSchema,
-    }))
+    })),
   );
 
   return mcp.onToolCall(async ({ id, name, args }) => {
     const outcome = await runTool(name, args);
-    mcp.result(id, outcome);
+    mcp?.result(id, outcome);
   });
 }

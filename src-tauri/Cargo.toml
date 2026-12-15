@@ -1,18 +1,26 @@
 [package]
 name = "podbox"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 authors = ["PodBox contributors"]
 description = "Persian offline workspace for notes, tasks and focus"
 
+[lib]
+name = "podbox_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+serde_json = "1"
+tiny_http = "0.12"
+uuid = { version = "1", features = ["v4"] }
+tauri = { version = "2", features = ["image-png"] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
 tauri-plugin-notification = "2"
 serde = { version = "1", features = ["derive"] }
 tempfile = "3"
@@ -25,3 +33,6 @@ debug = 0
 [profile.release]
 strip = true
 lto = "thin"
+
+[target.'cfg(windows)'.dependencies]
+tauri-plugin-taskbar = "0.1.0"

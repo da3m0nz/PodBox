@@ -1,5 +1,18 @@
+import { isTauri } from '@tauri-apps/api/core';
+import { migrate, sqlWorkspace } from './sqlite';
 import Dexie, { type EntityTable } from 'dexie';
-import type { Entry, Task, EventItem, Note, Habit, Tag, Relation, Box, FocusSession, DocumentVersion } from '@/types/models';
+import type {
+  Entry,
+  Task,
+  EventItem,
+  Note,
+  Habit,
+  Tag,
+  Relation,
+  Box,
+  FocusSession,
+  DocumentVersion,
+} from '@/types/models';
 import { DEMO_DB_NAME, isDemoMode } from '@/lib/demoMode';
 
 export interface UserSettingRecord {
@@ -24,7 +37,8 @@ export class SecondBrainDatabase extends Dexie {
     super(name);
     this.version(1).stores({
       entries: 'id, source, processed, created_at',
-      tasks: 'id, entry_id, status, due_date, priority, migrated_from_id, created_at, updated_at, *tag_ids',
+      tasks:
+        'id, entry_id, status, due_date, priority, migrated_from_id, created_at, updated_at, *tag_ids',
       events: 'id, entry_id, start_at, created_at, updated_at, *tag_ids',
       notes: 'id, entry_id, type, created_at, updated_at, *tag_ids',
       habits: 'id, title, created_at',
@@ -35,7 +49,8 @@ export class SecondBrainDatabase extends Dexie {
 
     this.version(2).stores({
       boxes: 'id, title, order, created_at, updated_at',
-      tasks: 'id, entry_id, box_id, status, due_date, priority, migrated_from_id, created_at, updated_at, *tag_ids',
+      tasks:
+        'id, entry_id, box_id, status, due_date, priority, migrated_from_id, created_at, updated_at, *tag_ids',
       notes: 'id, entry_id, box_id, type, created_at, updated_at, *tag_ids',
     });
 
@@ -64,5 +79,6 @@ export class SecondBrainDatabase extends Dexie {
   }
 }
 
-export const db = new SecondBrainDatabase();
-
+const legacy = new SecondBrainDatabase();
+export const db = isTauri() ? sqlWorkspace(legacy) : legacy;
+export const initializeStorage = () => (isTauri() ? migrate(legacy) : Promise.resolve());

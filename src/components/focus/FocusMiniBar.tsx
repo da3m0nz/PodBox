@@ -7,7 +7,7 @@ import {
   RiVolumeMuteLine,
 } from '@remixicon/react';
 import { cn } from '@/lib/utils';
-import { desktop } from '@/lib/desktop';
+import { windowsFocus as desktop } from '@/lib/native';
 import { useFocusTimer } from './FocusTimerContext';
 import { formatCountdown } from './format';
 import { onFocusTaskRequest } from './focusBus';

@@ -1,6 +1,7 @@
+import { toPersianDigits } from "./jalali";
+import { windowsFocus } from "./native";
 import { isTauri } from '@tauri-apps/api/core';
 import { Capacitor } from '@capacitor/core';
-import { toPersianDigits } from './jalali';
 import { NotificationService } from './notifications';
 import { desktop } from './desktop';
 
@@ -57,14 +58,14 @@ export function notifyFocus(
  * main process has no canvas. Repeated calls in the same minute are ignored.
  */
 export function setTaskbarTimerBadge(minutes: number | null): void {
-  if (!desktop?.setFocusBadge) return;
+  if (!windowsFocus?.setFocusBadge) return;
 
   const next = minutes === null ? null : Math.min(99, Math.max(1, Math.round(minutes)));
   if (next === lastBadgeMinutes) return;
   lastBadgeMinutes = next;
 
   if (next === null) {
-    desktop.setFocusBadge(null);
+    windowsFocus.setFocusBadge(null);
     return;
   }
 
@@ -94,5 +95,5 @@ export function setTaskbarTimerBadge(minutes: number | null): void {
   context.textBaseline = 'middle';
   context.fillText(toPersianDigits(next), center, center + 1);
 
-  desktop.setFocusBadge(canvas.toDataURL('image/png'), toPersianDigits(next));
+  windowsFocus.setFocusBadge(canvas.toDataURL('image/png'));
 }

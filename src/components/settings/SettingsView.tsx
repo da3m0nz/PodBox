@@ -1060,7 +1060,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   فضای کار یکپارچه فارسی برای یادداشت‌ها، کارها، باکس‌ها و تقویم
                 </p>
               </div>
-              <SectionCard title="PodBox · ۰.۱.۰">
+              <SectionCard title="PodBox · ۰.۲.۰">
                 <p className="px-4 py-3 text-xs leading-6 text-muted-foreground">
                   بر پایهٔ Box اثر مهدی خدادادی، با مجوز MIT. نسخهٔ دسکتاپ با Rust و Tauri ساخته شده است.
                 </p>
