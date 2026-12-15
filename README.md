@@ -34,6 +34,8 @@
 
 </div>
 
+[مقایسهٔ زمان اجرا و مصرف حافظه با Box](BENCHMARK.md)
+
 ## Development
 
 Install Node 24, pnpm 11.25.0, stable Rust and the [Tauri 2 platform prerequisites](https://v2.tauri.app/start/prerequisites/). Linux needs WebKitGTK 4.1. Windows uses WebView2 and MSVC. macOS requires Xcode command line tools.
@@ -64,7 +66,7 @@ The optional benchmark compares sequential lookups and inserts with a validated,
 
 ## Android
 
-The Android Studio project is tracked in `src-tauri/gen/android`. Install the [Tauri Android prerequisites](https://v2.tauri.app/start/prerequisites/#android), JDK 21, SDK platform 37, build tools 37 and an Android NDK. Set `JAVA_HOME`, `ANDROID_HOME` and `NDK_HOME`. With the frontend dependencies installed, run
+The Android Studio project is tracked in `src-tauri/gen/android`. Install the [Tauri Android prerequisites](https://v2.tauri.app/start/prerequisites/#android), JDK 21, SDK platforms 36 and 37.0, build tools 36 and 37 and an Android NDK. Set `JAVA_HOME`, `ANDROID_HOME` and `NDK_HOME`. With the frontend dependencies installed, run
 
 ```sh
 rustup target add aarch64-linux-android
