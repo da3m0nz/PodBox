@@ -17,13 +17,13 @@ import urllib.request
 
 @contextlib.contextmanager
 def launch(binary, env):
-    app = subprocess.Popen([binary], env=env, start_new_session=True)
+    app = subprocess.Popen(binary if isinstance(binary, list) else [binary], env=env, start_new_session=True, stderr=subprocess.DEVNULL)
     try:
         yield
         assert app.poll() is None
     finally:
         if app.poll() is None:
-            os.killpg(app.pid, signal.SIGTERM)
+            app.send_signal(signal.SIGTERM)
             app.wait(timeout=10)
 
 

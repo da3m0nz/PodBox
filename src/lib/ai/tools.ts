@@ -13,7 +13,7 @@ import {
 } from '@/lib/jalali';
 import { formatRecurrenceDisplay, isTaskOccurringOnDate } from '@/lib/recurrence';
 import type { ItemStatus, Subtask, Task, TimeOfDay } from '@/types/models';
-import { notifyDataChanged } from './refresh';
+import { notifyToolWrite } from './refresh';
 
 type JsonSchema = Record<string, unknown>;
 
@@ -523,7 +523,7 @@ export async function runTool(name: string, rawArgs: unknown): Promise<ToolOutco
           subtasks: asSubtaskList(args.subtasks),
           tag_ids: await resolveTagIds(args.tags),
         });
-        notifyDataChanged();
+        notifyToolWrite();
         return ok({ created: describeTask(task) });
       }
 
@@ -558,7 +558,7 @@ export async function runTool(name: string, rawArgs: unknown): Promise<ToolOutco
         if (Array.isArray(args.tags)) patch.tag_ids = await resolveTagIds(args.tags);
 
         const updated = await taskRepo.update(id, patch);
-        notifyDataChanged();
+        notifyToolWrite();
         return ok({ updated: describeTask(updated) });
       }
 
@@ -566,7 +566,7 @@ export async function runTool(name: string, rawArgs: unknown): Promise<ToolOutco
         const id = text(args.id);
         if (!id) return fail('شناسهٔ کار لازم است.');
         await taskRepo.softDelete(id);
-        notifyDataChanged();
+        notifyToolWrite();
         return ok({ deleted: id });
       }
 
@@ -628,7 +628,7 @@ export async function runTool(name: string, rawArgs: unknown): Promise<ToolOutco
           date_key: text(args.date_key) || getTodayJalaliKey(),
           tag_ids: await resolveTagIds(args.tags),
         });
-        notifyDataChanged();
+        notifyToolWrite();
         return ok({ created: { id: note.id, title: note.title } });
       }
 
@@ -652,7 +652,7 @@ export async function runTool(name: string, rawArgs: unknown): Promise<ToolOutco
         if (Array.isArray(args.tags)) patch.tag_ids = await resolveTagIds(args.tags);
         if (!Object.keys(patch).length) return fail('چیزی برای تغییر داده نشد.');
         const updated = await noteRepo.update(id, patch);
-        notifyDataChanged();
+        notifyToolWrite();
         return ok({ updated: { id: updated.id, title: updated.title } });
       }
 
@@ -660,7 +660,7 @@ export async function runTool(name: string, rawArgs: unknown): Promise<ToolOutco
         const id = text(args.id);
         if (!id) return fail('شناسهٔ یادداشت لازم است.');
         await noteRepo.softDelete(id);
-        notifyDataChanged();
+        notifyToolWrite();
         return ok({ deleted: id });
       }
 
@@ -686,7 +686,7 @@ export async function runTool(name: string, rawArgs: unknown): Promise<ToolOutco
           description: text(args.description) || undefined,
           icon: text(args.icon) || undefined,
         });
-        notifyDataChanged();
+        notifyToolWrite();
         return ok({ created: { id: box.id, title: box.title } });
       }
 
@@ -719,7 +719,7 @@ export async function runTool(name: string, rawArgs: unknown): Promise<ToolOutco
         if (!note) return fail('یادداشتی با این شناسه پیدا نشد.');
         const linked = Array.from(new Set([...(task.linked_note_ids || []), noteId]));
         const updated = await taskRepo.update(taskId, { linked_note_ids: linked });
-        notifyDataChanged();
+        notifyToolWrite();
         return ok({
           updated: { id: updated.id, title: updated.title },
           linked_note: { id: note.id, title: note.title },
@@ -734,7 +734,7 @@ export async function runTool(name: string, rawArgs: unknown): Promise<ToolOutco
         if (!task) return fail('کاری با این شناسه پیدا نشد.');
         const linked = (task.linked_note_ids || []).filter((item) => item !== noteId);
         const updated = await taskRepo.update(taskId, { linked_note_ids: linked });
-        notifyDataChanged();
+        notifyToolWrite();
         return ok({ updated: { id: updated.id, title: updated.title } });
       }
 
@@ -748,7 +748,7 @@ export async function runTool(name: string, rawArgs: unknown): Promise<ToolOutco
         if (typeof args.parent_id === 'string') patch.parent_id = text(args.parent_id) || null;
         if (!Object.keys(patch).length) return fail('چیزی برای تغییر داده نشد.');
         const box = await boxRepo.update(id, patch);
-        notifyDataChanged();
+        notifyToolWrite();
         return ok({ updated: { id: box.id, title: box.title } });
       }
 
@@ -767,7 +767,7 @@ export async function runTool(name: string, rawArgs: unknown): Promise<ToolOutco
           icon: text(args.icon) || undefined,
           parent_id: parentId,
         });
-        notifyDataChanged();
+        notifyToolWrite();
         return ok({ created: { id: box.id, title: box.title } });
       }
 
