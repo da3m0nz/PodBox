@@ -1,0 +1,27 @@
+[package]
+name = "podbox"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["PodBox contributors"]
+description = "Persian offline workspace for notes, tasks and focus"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+serde = { version = "1", features = ["derive"] }
+tempfile = "3"
+rusqlite = { version = "0.37", features = ["bundled"] }
+flate2 = "1"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = true
+lto = "thin"
