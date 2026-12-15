@@ -1,0 +1,32 @@
+name: Android ARM64
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Select the runner's Android toolchain
+        run: |
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm tauri android build --apk --target aarch64 --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PodBox-Android-ARM64-debug
+          if-no-files-found: error
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
