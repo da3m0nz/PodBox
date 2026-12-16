@@ -472,7 +472,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
             (message) =>
               (message.role === 'user' || message.role === 'assistant') && message.content
           )
-          .map((message) => `${message.role === 'user' ? 'کاربر' : 'دستیار'}: ${message.content}`)
+          .map((message) => `${message.role === 'user' ? 'کاربر' : 'پاد'}: ${message.content}`)
           .join('\n')
           .slice(-6000);
         void compressMemory(config, memory, transcript)
@@ -528,7 +528,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
   const panelSection = (
         <section
           dir="rtl"
-          aria-label="دستیار باکس"
+          aria-label="پاد، دستیار پادباکس"
           className={cn(
             embedded
               ? 'flex h-full min-h-0 w-full flex-col overflow-hidden text-foreground'
@@ -540,7 +540,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
             <button
               type="button"
               onClick={() => act('wink', 650)}
-              aria-label="جعبهٔ دستیار"
+              aria-label="جعبهٔ پاد"
               className="flex size-7 shrink-0 items-center justify-center rounded-[7px] transition-transform hover:scale-105 active:scale-95"
             >
               <AssistantMark className="size-6" mood={mood} />
@@ -557,7 +557,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
                   )}
                 >
                   <span className="min-w-0 truncate text-[12.5px] font-semibold text-foreground">
-                    {view === 'settings' ? 'تنظیمات دستیار' : chatTitle}
+                    {view === 'settings' ? 'تنظیمات پاد' : chatTitle}
                   </span>
                   <RiArrowDownSLine
                     className={cn(
@@ -672,7 +672,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
                   <RiAddLine className="size-4" />
                 </button>
               </Tooltip>
-              <Tooltip content="تنظیمات دستیار" side="bottom">
+              <Tooltip content="تنظیمات پاد" side="bottom">
                 <button
                   type="button"
                   onClick={() => setView(view === 'settings' ? 'chat' : 'settings')}
@@ -680,7 +680,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
                     'flex size-7 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground',
                     view === 'settings' && 'bg-foreground/[0.08] text-foreground'
                   )}
-                  aria-label="تنظیمات دستیار"
+                  aria-label="تنظیمات پاد"
                 >
                   <RiSettings3Line className="size-[15px]" />
                 </button>
@@ -690,7 +690,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
                   type="button"
                   onClick={() => (embedded ? onClose?.() : setOpen(false))}
                   className="flex size-7 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
-                  aria-label="بستن دستیار"
+                  aria-label="بستن پنجرهٔ پاد"
                 >
                   <RiCloseLine className="size-4" />
                 </button>
@@ -746,7 +746,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
                   <div className="flex min-h-full flex-col items-center justify-center px-2 py-6 text-center">
                     <AssistantMark className="size-12" mood="curious" />
                     <h2 className="mt-3 font-darvish text-[19px] font-semibold text-foreground">
-                      سلام، من دستیار باکس‌ام
+                      سلام، من پاد هستم، دستیار پادباکس!
                     </h2>
                     <p className="mt-1.5 max-w-[290px] text-[12px] leading-6 text-muted-foreground">
                       کارها و یادداشت‌هایت را می‌بینم، برنامه می‌چینم و تغییرها را مستقیم ذخیره می‌کنم.
@@ -935,7 +935,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
     >
       {showPanel && panelSection}
 
-      <Tooltip content={open ? 'بستن دستیار' : 'دستیار باکس'} side="left" sideOffset={8}>
+      <Tooltip content={open ? 'بستن پنجرهٔ پاد' : 'پاد، دستیار پادباکس'} side="left" sideOffset={8}>
         <button
           type="button"
           onClick={() => {
@@ -954,7 +954,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
             setSleepy(false);
           }}
           onPointerLeave={() => setHovered(false)}
-          aria-label={open ? 'بستن دستیار' : 'باز کردن دستیار باکس'}
+          aria-label={open ? 'بستن پنجرهٔ پاد' : 'باز کردن گفت‌وگو با پاد'}
           aria-expanded={open}
           className={cn(
             'pointer-events-auto group relative flex size-[46px] items-center justify-center transition-transform duration-200 hover:scale-[1.07] active:scale-95',

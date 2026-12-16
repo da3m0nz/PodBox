@@ -80,7 +80,7 @@ export const AssistantMark: React.FC<AssistantMarkProps> = ({
         .filter(Boolean)
         .join(' ')}
       role="img"
-      aria-label="دستیار باکس"
+      aria-label="پاد، دستیار پادباکس"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
