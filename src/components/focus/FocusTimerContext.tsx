@@ -435,6 +435,7 @@ export const FocusTimerProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           playFocusFinishSound();
           triggerHaptic('heavy');
           toast.show('جلسه تمرکز کامل شد');
+          window.dispatchEvent(new Event('box:focus-completed'));
           // The in-app tick replaces the pre-scheduled notification.
           void NotificationService.cancelFocusCompletion();
           notifyFocus(

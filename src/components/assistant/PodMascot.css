@@ -1,0 +1,250 @@
+.pod-mascot {
+  display: inline-block;
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 22.65625%;
+  appearance: none;
+  background: transparent;
+  vertical-align: middle;
+  line-height: 0;
+  isolation: isolate;
+  pointer-events: none;
+  user-select: none;
+}
+.pod-motion,
+.pod-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transform-origin: 50% 87.5%;
+}
+.pod-layer {
+  display: block;
+  max-width: none;
+}
+.pod-previous {
+  animation: pod-fade 125ms ease-out forwards;
+}
+@keyframes pod-fade {
+  to {
+    opacity: 0;
+  }
+}
+.pod-motion {
+  animation: var(--pod-anim, none) var(--pod-time, 1s) cubic-bezier(0.42, 0, 0.35, 1)
+    var(--pod-repeat, 1);
+}
+.pod-motion[data-state='idle'] {
+  --pod-anim: pod-idle;
+  --pod-time: 5s;
+  --pod-repeat: infinite;
+}
+.pod-motion[data-state='curious'] {
+  --pod-anim: pod-curious;
+  --pod-time: 950ms;
+}
+.pod-motion[data-state='thinking'] {
+  --pod-anim: pod-thinking;
+  --pod-time: 2.5s;
+  --pod-repeat: infinite;
+}
+.pod-motion[data-state='typing'] {
+  --pod-anim: pod-typing;
+  --pod-time: 840ms;
+  --pod-repeat: infinite;
+}
+.pod-motion[data-state='happy'] {
+  --pod-anim: pod-happy;
+  --pod-time: 700ms;
+}
+.pod-motion[data-state='grin'] {
+  --pod-anim: pod-grin;
+  --pod-time: 1s;
+}
+.pod-motion[data-state='sleepy'] {
+  --pod-anim: pod-sleepy;
+  --pod-time: 7s;
+  --pod-repeat: infinite;
+}
+.pod-motion[data-state='wink'] {
+  --pod-anim: pod-wink;
+  --pod-time: 600ms;
+}
+.pod-motion[data-state='nod'] {
+  --pod-anim: pod-nod;
+  --pod-time: 700ms;
+}
+.pod-motion[data-state='oops'] {
+  --pod-anim: pod-oops;
+  --pod-time: 600ms;
+}
+@keyframes pod-idle {
+  0%,
+  100% {
+    transform: none;
+  }
+  48% {
+    transform: translateY(-1.65%) scale(1.006, 1.01);
+  }
+}
+@keyframes pod-curious {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: translateY(1%) rotate(1deg);
+  }
+  52%,
+  65% {
+    transform: translateY(-3%) rotate(-4.5deg);
+  }
+}
+@keyframes pod-thinking {
+  0%,
+  100% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  25% {
+    transform: translateY(-2%) rotate(-2.6deg);
+  }
+  75% {
+    transform: translateY(-1%) rotate(2.6deg);
+    animation-timing-function: ease-in;
+  }
+}
+@keyframes pod-typing {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateY(1.7%) rotate(1.1deg);
+  }
+  75% {
+    transform: translateY(1.35%) rotate(-1.2deg);
+  }
+}
+@keyframes pod-happy {
+  0%,
+  100% {
+    transform: none;
+  }
+  14% {
+    transform: scale(1.045, 0.94);
+    animation-timing-function: ease-out;
+  }
+  43% {
+    transform: translateY(-8%) scale(0.98, 1.025);
+    animation-timing-function: ease-in;
+  }
+  72% {
+    transform: scale(1.04, 0.95);
+  }
+  87% {
+    transform: translateY(-1.2%);
+  }
+}
+@keyframes pod-grin {
+  0%,
+  100% {
+    transform: none;
+  }
+  9% {
+    transform: scale(1.045, 0.94);
+    animation-timing-function: ease-out;
+  }
+  29% {
+    transform: translateY(-9%) scale(0.97, 1.04);
+    animation-timing-function: ease-in;
+  }
+  48% {
+    transform: scale(1.04, 0.945);
+    animation-timing-function: ease-out;
+  }
+  65% {
+    transform: translateY(-6%) scale(0.985, 1.02);
+    animation-timing-function: ease-in;
+  }
+  82% {
+    transform: scale(1.025, 0.97);
+  }
+}
+@keyframes pod-sleepy {
+  0%,
+  100% {
+    transform: none;
+  }
+  57% {
+    transform: translateY(1.7%) rotate(2deg) scale(1, 0.986);
+  }
+}
+@keyframes pod-wink {
+  0%,
+  100% {
+    transform: none;
+  }
+  36% {
+    transform: rotate(-5deg) scale(1.033);
+  }
+  79% {
+    transform: rotate(0.7deg);
+  }
+}
+@keyframes pod-nod {
+  0%,
+  100% {
+    transform: none;
+  }
+  23% {
+    transform: translateY(2.5%) scale(1.01, 0.95);
+  }
+  46% {
+    transform: translateY(-0.6%);
+  }
+  69% {
+    transform: translateY(2%) scale(1, 0.96);
+  }
+}
+@keyframes pod-oops {
+  0%,
+  100% {
+    transform: none;
+  }
+  16% {
+    transform: translate(-3%, -2.5%) rotate(-2.6deg) scale(0.96);
+  }
+  37% {
+    transform: translate(3%, -2%) rotate(2.5deg) scale(0.98);
+  }
+  57% {
+    transform: translateX(-2%) rotate(-1.4deg);
+  }
+  78% {
+    transform: translateX(0.9%) rotate(0.7deg);
+  }
+}
+.pod-mascot[data-paused='true'] .pod-motion,
+.pod-mascot[data-paused='true'] .pod-previous {
+  animation-play-state: paused;
+}
+.pod-mascot[data-motion='off'] .pod-motion {
+  animation: none;
+}
+.pod-mascot[data-motion='off'] .pod-previous {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pod-mascot .pod-motion {
+    animation: none;
+  }
+  .pod-mascot .pod-previous {
+    display: none;
+  }
+}

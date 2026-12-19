@@ -17,7 +17,9 @@ import {
   RiStopFill,
 } from '@remixicon/react';
 import { Tooltip } from '@/components/ui/tooltip';
-import { AssistantMark, type AssistantMood } from './AssistantMark';
+import { AssistantMark } from './AssistantMark';
+import { usePodMascot } from './usePodMascot';
+import { useAppearance } from '@/lib/appearance';
 import { AssistantMessage } from './AssistantMessage';
 import { ModelPicker } from './ModelPicker';
 import { AssistantSettings } from './AssistantSettings';
@@ -129,6 +131,8 @@ const entitiesOf = (steps: AssistantStep[]): AssistantEntity[] =>
   }, []);
 
 interface AssistantDockProps {
+  completedToday: number | null;
+  goalReached: boolean;
   /** Renders docked inside the app's utility side panel instead of a floating corner bubble. */
   embedded?: boolean;
   onClose?: () => void;
@@ -142,10 +146,14 @@ interface AssistantDockProps {
  * under the reply, with a chip that opens the task or note it just touched.
  */
 export const AssistantDock: React.FC<AssistantDockProps> = ({
+  completedToday,
+  goalReached,
   embedded = false,
   onClose,
   hidden = false,
 }) => {
+  const [appearance] = useAppearance();
+  const palette = appearance.surface === 'dark' || appearance.surface === 'light-sidebar' ? 'dark' : 'light';
   const [open, setOpen] = useState(embedded);
   const [view, setView] = useState<'chat' | 'settings'>('chat');
   const [config, setConfig] = useState<AiConfig>(() => loadAiConfig());
@@ -167,13 +175,10 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
   const [memory, setMemory] = useState(() => loadMemory());
   /** Note text the person selected and sent here to be worked on. */
   const [selection, setSelection] = useState<string | null>(null);
-  const [typing, setTyping] = useState(false);
-  const [busyFlip, setBusyFlip] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
-  const typingTimer = useRef<number | null>(null);
   /** Message count at the last memory compression, so it does not run every turn. */
   const compressedAt = useRef(0);
 
@@ -197,58 +202,23 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
     el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
   }, [input, open, view]);
 
-  // The box is alive: it thinks while the model works, greets a click, peers
-  // when the panel is open or the pointer is over it, winks when poked, nods
-  // when a change lands and frowns when something fails.
-  const [mood, setMood] = useState<AssistantMood>('idle');
-  const [hovered, setHovered] = useState(false);
-  const [acting, setActing] = useState<AssistantMood | null>(null);
-  const [sleepy, setSleepy] = useState(false);
-  const lastTouchRef = useRef(Date.now());
-
+  // One controller for the launcher, panel header and empty conversation.
+  const { mood, hover, tap, typing, setProcessing, success, confirm, error: showError } = usePodMascot();
+  const previousDone = useRef(completedToday);
   useEffect(() => {
-    if (acting) {
-      setMood(acting);
-      return;
+    const before = previousDone.current;
+    previousDone.current = completedToday;
+    // Initial data hydration isn't a completion. AI tools report their own result.
+    if (before !== null && completedToday !== null && completedToday > before && !busy) {
+      success(goalReached ? 2 : completedToday - before);
     }
-    setMood(
-      busy
-        ? busyFlip
-          ? 'curious'
-          : 'thinking'
-        : typing
-          ? 'typing'
-          : hovered || open
-            ? 'curious'
-            : sleepy
-              ? 'sleepy'
-              : 'idle'
-    );
-  }, [acting, busy, busyFlip, hovered, open, sleepy, typing]);
-
-  // While a request runs the face changes between thinking and peeking.
-  useEffect(() => {
-    if (!busy) {
-      setBusyFlip(false);
-      return;
-    }
-    const timer = window.setInterval(() => setBusyFlip((value) => !value), 2200);
-    return () => window.clearInterval(timer);
-  }, [busy]);
+  }, [completedToday, goalReached, busy, success]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setSleepy(!busy && !open && Date.now() - lastTouchRef.current > 45000);
-    }, 4000);
-    return () => window.clearInterval(timer);
-  }, [busy, open]);
-
-  const act = useCallback((moodName: AssistantMood, ms = 900) => {
-    lastTouchRef.current = Date.now();
-    setSleepy(false);
-    setActing(moodName);
-    window.setTimeout(() => setActing(null), ms);
-  }, []);
+    const completedFocus = () => success();
+    window.addEventListener('box:focus-completed', completedFocus);
+    return () => window.removeEventListener('box:focus-completed', completedFocus);
+  }, [success]);
 
   // Settings may be opened from elsewhere in the app (the note editor's "ask
   // AI" action, for one).
@@ -258,12 +228,11 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
       setOpen(true);
       setView(detail?.view === 'settings' ? 'settings' : 'chat');
       setConfig(loadAiConfig());
-      lastTouchRef.current = Date.now();
-      act('wink', 700);
+      tap();
     };
     window.addEventListener('box:open-assistant', openAssistant);
     return () => window.removeEventListener('box:open-assistant', openAssistant);
-  }, [act]);
+  }, [tap]);
 
   // Selected note text arrives here, so the person chooses what to do with it.
   useEffect(() => {
@@ -273,23 +242,24 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
       setOpen(true);
       setView('chat');
       setSelection(text || null);
-      act(text ? 'curious' : 'wink', 700);
+      if (text) hover();
+      else tap();
       window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 120);
     };
     window.addEventListener('box:ask-ai', askAboutSelection);
     return () => window.removeEventListener('box:ask-ai', askAboutSelection);
-  }, [act]);
+  }, [hover, tap]);
 
   const openPanel = useCallback(() => {
     setOpen(true);
     setView('chat');
     setSelection(null);
-    act('happy', 800);
+    tap();
     window.setTimeout(
       () => (isAiConfigured(loadAiConfig()) ? inputRef.current?.focus({ preventScroll: true }) : undefined),
       80
     );
-  }, [act]);
+  }, [tap]);
 
   useEffect(() => {
     if (embedded || !open) return;
@@ -308,7 +278,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
 
   const openEntity = useCallback(
     (entity: AssistantEntity) => {
-      act('nod', 700);
+      confirm();
       if (entity.kind === 'task') {
         window.dispatchEvent(new CustomEvent('box:open-task', { detail: { id: entity.id } }));
         return;
@@ -319,7 +289,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
       }
       navigate({ tab: 'notebook', folderId: 'all_notes', noteId: entity.id });
     },
-    [act]
+    [confirm]
   );
 
   /** Writes the open conversation back to its place in the saved list. */
@@ -408,7 +378,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
 
   const send = async (raw: string) => {
     const text = raw.trim();
-    if (!text || busy) return;
+    if (!text || busy || abortRef.current) return;
     if (!configured) {
       setView('settings');
       return;
@@ -416,6 +386,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
 
     setError(null);
     setInput('');
+    setProcessing(true);
     setBusy(true);
     setSteps([]);
 
@@ -442,6 +413,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
           setSteps((previous) => [...previous, step]);
         },
       });
+      if (controller.signal.aborted) return;
       const nextTokens = tokens + (result.tokens ?? 0);
       setTokens(nextTokens);
       const last = result.messages.length - 1;
@@ -452,16 +424,9 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
       );
       setMessages(nextMessages);
       commit(nextMessages, nextTokens, text);
-      act(
-        turnSteps.some((step) => !step.ok)
-          ? 'oops'
-          : turnSteps.length
-            ? 'nod'
-            : Math.random() > 0.5
-              ? 'grin'
-              : 'wink',
-        800
-      );
+      if (turnSteps.some((step) => !step.ok)) showError();
+      else if (turnSteps.length === 1) confirm();
+      else success(turnSteps.length || 1);
 
       // Once a chat gets long, fold the older part into the compact memory so
       // the next request ships a summary instead of the whole transcript.
@@ -486,12 +451,13 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
       const failed: ChatMessage[] = [...history, { role: 'user', content: text }];
       setMessages(failed);
       commit(failed, tokens, text);
-      if ((caught as Error)?.name !== 'AbortError') {
+      if (!controller.signal.aborted && (caught as Error)?.name !== 'AbortError') {
         setError(caught instanceof Error ? caught.message : 'درخواست انجام نشد.');
-        act('oops', 900);
+        showError();
       }
     } finally {
       abortRef.current = null;
+      setProcessing(false);
       setBusy(false);
     }
   };
@@ -499,15 +465,17 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
   const handleSaved = (next: AiConfig) => {
     setConfig(next);
     setView('chat');
-    act('happy', 800);
+    confirm();
     window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 80);
   };
 
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
+      confirm();
       toast.show('کپی شد');
     } catch {
+      showError();
       toast.show('کپی نشد؛ دستی انتخاب کن');
     }
   };
@@ -532,18 +500,18 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
           className={cn(
             embedded
               ? 'flex h-full min-h-0 w-full flex-col overflow-hidden text-foreground'
-              : 'assistant-dock-panel pointer-events-auto flex h-[min(600px,calc(100dvh-116px))] w-[min(410px,calc(100vw-24px))] flex-col overflow-hidden rounded-[14px] border border-border bg-popover/98 text-popover-foreground shadow-2xl backdrop-blur-xl',
+              : 'assistant-dock-panel pointer-events-auto flex h-[min(600px,calc(100dvh-116px))] max-sm:h-[min(600px,calc(100dvh-156px))] w-[min(410px,calc(100vw-24px))] flex-col overflow-hidden rounded-[14px] border border-border bg-popover/98 text-popover-foreground shadow-2xl backdrop-blur-xl',
             !embedded && (open ? 'assistant-panel-in' : 'assistant-panel-out')
           )}
         >
           <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border/60 px-3">
             <button
               type="button"
-              onClick={() => act('wink', 650)}
-              aria-label="جعبهٔ پاد"
+              onClick={tap}
+              aria-label="چشمک پاد"
               className="flex size-7 shrink-0 items-center justify-center rounded-[7px] transition-transform hover:scale-105 active:scale-95"
             >
-              <AssistantMark className="size-6" mood={mood} />
+              <AssistantMark palette={palette} size={32} mood={mood} />
             </button>
 
             <Popover.Root open={historyOpen} onOpenChange={setHistoryOpen}>
@@ -744,7 +712,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
 
                 {!configured && visibleMessages.length === 0 ? (
                   <div className="flex min-h-full flex-col items-center justify-center px-2 py-6 text-center">
-                    <AssistantMark className="size-12" mood="curious" />
+                    <AssistantMark palette={palette} size={64} mood={mood} />
                     <h2 className="mt-3 font-darvish text-[19px] font-semibold text-foreground">
                       سلام، من پاد هستم، دستیار پادباکس!
                     </h2>
@@ -780,7 +748,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
                 ) : visibleMessages.length === 0 && !busy ? (
                   <div className="flex min-h-full flex-col justify-between py-2">
                     <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
-                      <AssistantMark className="size-12" mood={mood} />
+                      <AssistantMark palette={palette} size={64} mood={mood} />
                       <h2 className="mt-3 font-darvish text-[19px] font-semibold text-foreground">
                         از کجا شروع کنیم؟
                       </h2>
@@ -847,9 +815,7 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
                       value={input}
                       onChange={(event) => {
                         setInput(event.target.value);
-                        setTyping(true);
-                        if (typingTimer.current) window.clearTimeout(typingTimer.current);
-                        typingTimer.current = window.setTimeout(() => setTyping(false), 1100);
+                        typing();
                       }}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter' && !event.shiftKey) {
@@ -939,32 +905,19 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
         <button
           type="button"
           onClick={() => {
-            lastTouchRef.current = Date.now();
-            setSleepy(false);
             if (open) {
               setOpen(false);
-              act('curious', 600);
+              tap();
             } else {
               openPanel();
             }
           }}
-          onPointerEnter={() => {
-            setHovered(true);
-            lastTouchRef.current = Date.now();
-            setSleepy(false);
-          }}
-          onPointerLeave={() => setHovered(false)}
+          onPointerEnter={(event) => { if (event.pointerType === 'mouse') hover(); }}
           aria-label={open ? 'بستن پنجرهٔ پاد' : 'باز کردن گفت‌وگو با پاد'}
           aria-expanded={open}
-          className={cn(
-            'pointer-events-auto group relative flex size-[46px] items-center justify-center transition-transform duration-200 hover:scale-[1.07] active:scale-95',
-            open && 'scale-95'
-          )}
+          className="pointer-events-auto relative flex size-[52px] items-center justify-center rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-safe:transition-transform motion-safe:active:scale-95"
         >
-          <AssistantMark
-            className="size-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.4)]"
-            mood={mood}
-          />
+          <AssistantMark palette={palette} size={64} mood={mood} />
         </button>
       </Tooltip>
     </div>

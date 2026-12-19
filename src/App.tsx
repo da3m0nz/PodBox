@@ -962,7 +962,13 @@ export function App() {
       <ToastContainer />
 
       {/* Floating assistant mascot at the bottom corner of the main container beside the sidebar */}
-      <Suspense fallback={null}><AssistantDock hidden={settingsOpen} /></Suspense>
+      <Suspense fallback={null}>
+        <AssistantDock
+          hidden={settingsOpen || reviewOpen || onboardingOpen || authModalOpen}
+          completedToday={isInitialLoading ? null : todayDoneCount}
+          goalReached={Boolean(celebrationCoords)}
+        />
+      </Suspense>
 
       {/* A running focus session follows the user into every other section. */}
       <FocusMiniBar hidden={activeTab === 'focus'} onOpen={openFocusView} />

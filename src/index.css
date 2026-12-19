@@ -2050,63 +2050,6 @@ body {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* The assistant character: a living cloud that bobs, blinks and reacts. */
-/* ------------------------------------------------------------------ */
-@keyframes assistantBob {
-  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
-  50% { transform: translateY(-2.5px) rotate(1.5deg); }
-}
-
-@keyframes assistantBlink {
-  0%, 91%, 100% { transform: scaleY(1); }
-  94% { transform: scaleY(0.12); }
-}
-
-@keyframes assistantWobble {
-  0%, 100% { transform: rotate(0deg) translateY(0); }
-  25% { transform: rotate(-3.5deg) translateY(-1px); }
-  70% { transform: rotate(3.5deg) translateY(0.5px); }
-}
-
-@keyframes assistantHop {
-  0% { transform: scale(1); }
-  35% { transform: scale(1.12, 0.9) translateY(1px); }
-  65% { transform: scale(0.96, 1.05) translateY(-2px); }
-  100% { transform: scale(1); }
-}
-
-.assistant-mark {
-  transform-origin: 50% 70%;
-}
-
-.assistant-mark--bob {
-  animation: assistantBob 4.2s ease-in-out infinite;
-}
-
-.assistant-mark--wobble {
-  animation: assistantWobble 1.15s ease-in-out infinite;
-}
-
-.assistant-mark--hop {
-  animation: assistantHop 0.55s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.assistant-mark__eyes {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: assistantBlink 5.6s infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .assistant-mark--bob,
-  .assistant-mark--wobble,
-  .assistant-mark--hop,
-  .assistant-mark__eyes {
-    animation: none;
-  }
-}
-
 /* The assistant panel glides smoothly upward from the box dock and leaves cleanly. */
 @keyframes assistantPanelIn {
   from {
@@ -2162,58 +2105,6 @@ html[data-theme="gravity-dark"] .assistant-composer-box:focus-within {
 @media (prefers-reduced-motion: reduce) {
   .assistant-panel-in,
   .assistant-panel-out {
-    animation: none;
-  }
-}
-
-/* Extra acts for the assistant box: tilt, nod and a small shake. */
-@keyframes assistantTilt {
-  0% { transform: rotate(0deg) scale(1); }
-  30% { transform: rotate(-8deg) scale(1.03); }
-  60% { transform: rotate(5deg) scale(1.01); }
-  100% { transform: rotate(0deg) scale(1); }
-}
-
-@keyframes assistantNod {
-  0%, 100% { transform: translateY(0); }
-  25% { transform: translateY(3.5px) scaleY(0.97); }
-  55% { transform: translateY(0); }
-  75% { transform: translateY(2.5px) scaleY(0.98); }
-}
-
-@keyframes assistantShake {
-  0%, 100% { transform: translateX(0) rotate(0deg); }
-  20% { transform: translateX(-2.5px) rotate(-2deg); }
-  45% { transform: translateX(2.5px) rotate(2deg); }
-  70% { transform: translateX(-1.5px) rotate(-1deg); }
-}
-
-.assistant-mark--tilt {
-  animation: assistantTilt 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* A small attentive sway while the person types into the composer. */
-@keyframes assistantType {
-  0%, 100% { transform: translateY(0) rotate(-1deg); }
-  50% { transform: translateY(1.2px) rotate(1.4deg); }
-}
-
-.assistant-mark--type {
-  animation: assistantType 1.5s ease-in-out infinite;
-}
-
-.assistant-mark--nod {
-  animation: assistantNod 0.7s ease-in-out;
-}
-
-.assistant-mark--shake {
-  animation: assistantShake 0.5s ease-in-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .assistant-mark--tilt,
-  .assistant-mark--nod,
-  .assistant-mark--shake {
     animation: none;
   }
 }
