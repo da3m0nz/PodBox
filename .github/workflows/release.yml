@@ -10,6 +10,8 @@ jobs:
         include:
           - os: ubuntu-24.04
             platform: linux
+          - os: macos-latest
+            platform: macos
           - os: windows-latest
             platform: windows
           - os: ubuntu-24.04
@@ -53,6 +55,12 @@ jobs:
           pnpm tauri build --bundles deb
           cp src-tauri/target/release/bundle/deb/*.deb "$PREFIX-linux-amd64.deb"
           dpkg-deb --info "$PREFIX-linux-amd64.deb"
+      - if: matrix.platform == 'macos'
+        run: |
+          test "$(uname -m)" = arm64
+          pnpm tauri build --bundles dmg
+          cp src-tauri/target/release/bundle/dmg/*_aarch64.dmg "$PREFIX-macos-arm64.dmg"
+          hdiutil verify "$PREFIX-macos-arm64.dmg"
       - if: matrix.platform == 'windows'
         shell: bash
         run: |
@@ -76,6 +84,7 @@ jobs:
           path: |
             installers/*.deb
             installers/*.exe
+            installers/*.dmg
             installers/*.apk
   stage:
     needs: build
@@ -93,8 +102,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          files=(*.deb *.exe *.apk)
-          test "${#files[@]}" = 3
+          files=(*.deb *.exe *.dmg *.apk)
+          test "${#files[@]}" = 4
           for file in "${files[@]}"; do test -s "$file"; done
           version=$(echo "${files[0]}" | cut -d- -f2)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]

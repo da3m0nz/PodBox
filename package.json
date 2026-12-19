@@ -2,7 +2,7 @@
   "name": "podbox",
   "productName": "PodBox",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "A calm, offline-first second brain for notes, tasks, calendar and deep work. Persian-first, local database, optional cloud sync. — پادباکس: یک ذهن دوم آرام و آفلاین‌محور برای یادداشت، کار، تقویم شمسی و تمرکز؛ فارسی‌محور، پایگاه‌دادهٔ محلی و همگام‌سازی ابری اختیاری.",
   "license": "MIT",
   "homepage": "https://github.com/da3m0nz/PodBox#readme",
