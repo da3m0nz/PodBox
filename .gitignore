@@ -24,11 +24,12 @@ thumbs.db
 
 # ---------------------------------------------------------------------------
 # AI assistant tooling
-# Agent configs, skills and working memory. They describe how the assistant
-# works on the repo, not the app itself, so they stay out of it.
+# Local agent configs and working memory stay out. The shared YoRHa Software
+# skills in .claude/skills/ are part of the repository (see CLAUDE.md).
 # ---------------------------------------------------------------------------
 .agents/
-.claude/
+.claude/*
+!.claude/skills/
 .freebuff/
 .kilo/
 .workbuddy-ai/
@@ -38,9 +39,10 @@ AGENTS.md
 # ---------------------------------------------------------------------------
 # Documentation & notes
 # Design specs, redesign references and requirement notes live beside the code
-# but are not part of the application.
+# but are not part of the application. Release notes (docs/releases/) are.
 # ---------------------------------------------------------------------------
-docs/
+docs/*
+!docs/releases/
 contex/
 req.md
 screenshot.png

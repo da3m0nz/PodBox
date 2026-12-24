@@ -1,0 +1,304 @@
+name: Build
+
+# YoRHa Software release layout (shared with Yorify, YoRHa FM and RoozPod):
+#   PodBox-Windows-Setup.exe       installs to C:\Program Files\YoRHa Software\PodBox (asks for administrator rights)
+#   PodBox-macOS.pkg               installs to /Applications/YoRHa Software/PodBox.app (Apple Silicon and Intel)
+#   PodBox-Linux-amd64.deb         installs to /opt/yorha-software/podbox
+#   PodBox-Linux-x86_64.AppImage   runs without installing
+#   PodBox-Android-arm64.apk       Android 7+ on ARM64 (preview)
+#   SHA256SUMS.txt                 checksums of all of the above
+#
+# Pull requests and pushes to main only build and test. A release is created only
+# from a vX.Y.Z tag (as a draft) or from Actions → Build → Run workflow with "release".
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Create a GitHub Release (tag v<version from tauri.conf.json>)"
+        type: boolean
+        default: false
+      publish:
+        description: "Publish the release right away (otherwise it stays a draft)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  APP: PodBox
+  # The release whose installers are installed first, to check that upgrading moves them.
+  PREVIOUS: v0.2.2
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Persian text reads right to left on GitHub
+        run: python3 scripts/rtl.py --check README.md docs/releases/*.md
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Linux build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev librsvg2-dev libdbus-1-dev
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Versions match
+        run: |
+          v=$(node -p "require('./package.json').version")
+          test "$v" = "$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          grep -q "^version = \"$v\"" src-tauri/Cargo.toml
+
+      - name: Type-check and build the interface
+        run: pnpm build
+
+      - name: Interface tests
+        run: pnpm test
+
+      - name: Rust tests (storage, snapshots, MCP)
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos
+            runner: macos-latest
+            args: --target universal-apple-darwin --bundles app
+          - os: windows
+            runner: windows-latest
+            args: --bundles nsis
+          - os: linux
+            # The oldest supported Ubuntu keeps the build working on older distributions.
+            runner: ubuntu-22.04
+            args: --bundles appimage
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: ${{ matrix.os }}
+
+      - name: Linux build dependencies
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev librsvg2-dev libdbus-1-dev patchelf file libayatana-appindicator3-dev
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build app
+        run: pnpm tauri build ${{ matrix.args }}
+
+      - name: Package
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          mkdir -p release-files
+          case "${{ matrix.os }}" in
+            macos)
+              bundle=src-tauri/target/universal-apple-darwin/release/bundle/macos
+              scripts/macos-pkg.sh "$bundle/PodBox.app" "$version" src-tauri/macos/installer-background.png "release-files/$APP-macOS.pkg" ;;
+            windows)
+              cp "$(ls src-tauri/target/release/bundle/nsis/*-setup.exe)" "release-files/$APP-Windows-Setup.exe" ;;
+            linux)
+              cp "$(ls src-tauri/target/release/bundle/appimage/*.AppImage)" "release-files/$APP-Linux-x86_64.AppImage"
+              scripts/linux-deb.sh "$version" "release-files/$APP-Linux-amd64.deb" ;;
+          esac
+          ls -la release-files
+
+      - name: Install and uninstall (macOS)
+        if: matrix.os == 'macos'
+        run: |
+          sudo installer -pkg "release-files/$APP-macOS.pkg" -target /
+          test -d "/Applications/YoRHa Software/PodBox.app/Contents/MacOS"
+          codesign --verify --deep "/Applications/YoRHa Software/PodBox.app"
+          bin=$(ls -d "/Applications/YoRHa Software/PodBox.app/Contents/MacOS/"* | head -1)
+          lipo -archs "$bin" | grep -q arm64
+          lipo -archs "$bin" | grep -q x86_64
+          sudo rm -rf "/Applications/YoRHa Software/PodBox.app"
+
+      - name: Upgrade from the per-user install, then uninstall (Windows)
+        if: matrix.os == 'windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 0.2.x installed for the current user in %LOCALAPPDATA%\PodBox.
+          gh release download $env:PREVIOUS --repo "${{ github.repository }}" --pattern '*windows-x64-setup.exe' --output old-setup.exe
+          Start-Process ./old-setup.exe -ArgumentList '/S' -Wait
+          $old = "$env:LOCALAPPDATA\PodBox"
+          if (-not (Test-Path "$old\uninstall.exe")) { throw "The $env:PREVIOUS installer did not install to $old" }
+          # Stand-in for the user's notes: must survive the move.
+          $data = "$env:LOCALAPPDATA\io.github.da3m0nz.podbox"
+          New-Item -ItemType Directory -Force $data | Out-Null
+          Set-Content "$data\keep.txt" 'notes'
+
+          Start-Process "release-files/$env:APP-Windows-Setup.exe" -ArgumentList '/S' -Wait
+          $dir = "$env:ProgramFiles\YoRHa Software\PodBox"
+          $exe = Get-ChildItem $dir -Filter *.exe | Where-Object Name -ne 'uninstall.exe' | Select-Object -First 1
+          if (-not $exe) { throw "The installer did not install the app in $dir" }
+          if (Test-Path "$old\uninstall.exe") { throw "The per-user copy in $old was not removed" }
+          if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PodBox') { throw "The per-user Apps entry was not removed" }
+          if (-not (Test-Path "$data\keep.txt")) { throw "Upgrading removed the app data" }
+          if (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\YoRHa Software\PodBox.lnk")) { throw "No Start menu shortcut in the YoRHa Software folder" }
+          $entry = Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PodBox'
+          if ($entry.Publisher -ne "YoRHa Software") { throw "Unexpected publisher: $($entry.Publisher)" }
+
+          Start-Process "$dir\uninstall.exe" -ArgumentList '/S' -Wait
+          Start-Sleep 3
+          if (Test-Path $exe.FullName) { throw "The uninstaller left $($exe.Name) behind" }
+          if (Test-Path "$env:ProgramFiles\YoRHa Software") { throw "The uninstaller left the empty YoRHa Software folder behind" }
+          if (-not (Test-Path "$data\keep.txt")) { throw "A silent uninstall removed the app data" }
+
+      - name: Upgrade from the previous package, then uninstall (Linux)
+        if: matrix.os == 'linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$PREVIOUS" --repo "${{ github.repository }}" --pattern '*linux-amd64.deb' --output old.deb
+          sudo apt-get install -y -qq ./old.deb
+          test -x /usr/bin/podbox
+          sudo apt-get install -y -qq "./release-files/$APP-Linux-amd64.deb"
+          test -x /opt/yorha-software/podbox/podbox
+          test -L /usr/bin/podbox
+          test -f /usr/share/applications/podbox.desktop
+          sudo apt-get remove -y -qq podbox
+          test ! -e /opt/yorha-software
+          test ! -e /usr/bin/podbox
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: podbox-${{ matrix.os }}
+          path: release-files/*
+          if-no-files-found: error
+
+  android:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Android toolchain
+        run: |
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          sdkmanager "ndk;27.2.12479018" "platforms;android-36" "platforms;android-37.0" "build-tools;36.0.0" "build-tools;37.0.0"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tauri android build --apk --target aarch64 --ci
+      - name: Sign
+        env:
+          # A base64 PKCS#12 keystore and its password (README → Builds and releases).
+          # Every release must be signed with the same key, or Android refuses to upgrade
+          # and people have to uninstall, which deletes their notes. Without the secret
+          # the APK gets a throwaway key: fine for testing, never for a release.
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          apk=(src-tauri/gen/android/app/build/outputs/apk/*/release/*-unsigned.apk)
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          ks="$RUNNER_TEMP/podbox.p12"
+          if [ -n "$ANDROID_KEYSTORE" ]; then
+            base64 -d <<<"$ANDROID_KEYSTORE" > "$ks"
+            pass="$ANDROID_KEYSTORE_PASSWORD"
+          else
+            echo "::warning::No ANDROID_KEYSTORE secret: the APK is signed with a throwaway key and can't upgrade other builds."
+            pass=changeit
+            keytool -genkeypair -keystore "$ks" -storepass "$pass" -alias preview -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=PodBox Preview"
+          fi
+          mkdir -p release-files
+          "$tools/apksigner" sign --ks "$ks" --ks-pass "pass:$pass" --out "release-files/$APP-Android-arm64.apk" "${apk[0]}"
+          "$tools/apksigner" verify --print-certs "release-files/$APP-Android-arm64.apk"
+          rm -f "$ks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: podbox-android
+          path: release-files/*
+          if-no-files-found: error
+
+  release:
+    needs: [build, android]
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          tag="v$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          [ -f "docs/releases/$tag.md" ] || { echo "::error::Write the notes for $tag in docs/releases/$tag.md"; exit 1; }
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          cd release-files
+          test "$(ls "$APP"-* | wc -l)" = 5
+          sha256sum "$APP"-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/release_notes.sh "$TAG" > notes.md
+          draft=--draft
+          if [ "${{ inputs.publish }}" = "true" ]; then draft=; fi
+          gh release create "$TAG" release-files/* --repo "${{ github.repository }}" --target "${{ github.sha }}" \
+            --title "PodBox ${TAG#v}" --notes-file notes.md $draft

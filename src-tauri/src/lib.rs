@@ -1,5 +1,6 @@
 mod focus;
 mod mcp;
+mod secrets;
 mod store;
 mod vault;
 use rusqlite::Connection;
@@ -124,6 +125,7 @@ pub fn run() {
             store::storage,
             focus::focus_hud,
             mcp::mcp,
+            secrets::secret,
             save_snapshot,
             list_snapshots,
             load_snapshot,

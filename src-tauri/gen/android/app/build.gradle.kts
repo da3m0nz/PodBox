@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.da3m0nz.podbox"
         minSdk = 24
         targetSdk = 37
-        versionCode = tauriProperties.getProperty("tauri.android.versionCode", "2002").toInt()
-        versionName = tauriProperties.getProperty("tauri.android.versionName", "0.2.2")
+        versionCode = tauriProperties.getProperty("tauri.android.versionCode", "3000").toInt()
+        versionName = tauriProperties.getProperty("tauri.android.versionName", "0.3.0")
     }
     buildTypes {
         getByName("debug") {
