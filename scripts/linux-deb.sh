@@ -8,9 +8,9 @@
 #   /usr/bin/podbox                         link, so it runs from a terminal too
 #   /usr/share/applications/podbox.desktop  menu entry
 #
-# 0.2.x packages (Tauri's own .deb) put the binary in /usr/bin/podbox. dpkg replaces
-# that file with the link on upgrade, because both packages are named "podbox".
-# Data stays in ~/.local/share/io.github.da3m0nz.podbox.
+# 0.2.x shipped Tauri's own .deb, named "pod-box", with the binary in /usr/bin/podbox.
+# This package conflicts with and replaces it, so apt removes the old package on
+# upgrade. Data stays in ~/.local/share/io.github.da3m0nz.podbox.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -56,6 +56,8 @@ Maintainer: YoRHa Software <https://github.com/da3m0nz>
 Homepage: https://github.com/da3m0nz/PodBox
 Installed-Size: $(du -ks "$ROOT" | cut -f1)
 Depends: libwebkit2gtk-4.1-0, libgtk-3-0, libdbus-1-3
+Conflicts: pod-box
+Replaces: pod-box
 Description: Notes, tasks, a Persian calendar and focus
  PodBox is a Persian workspace for notes, tasks, a Solar Hijri calendar
  and focus sessions. It works offline and keeps its data in a local

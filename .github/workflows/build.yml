@@ -199,6 +199,9 @@ jobs:
           sudo apt-get install -y -qq ./old.deb
           test -x /usr/bin/podbox
           sudo apt-get install -y -qq "./release-files/$APP-Linux-amd64.deb"
+          # 0.2.x was packaged as "pod-box"; the new package replaces it.
+          ! dpkg -s pod-box > /dev/null 2>&1
+          test ! -e /usr/lib/PodBox
           test -x /opt/yorha-software/podbox/podbox
           test -L /usr/bin/podbox
           test -f /usr/share/applications/podbox.desktop
