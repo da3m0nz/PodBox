@@ -54,6 +54,15 @@ export const AssistantSettings: React.FC<AssistantSettingsProps> = ({ onSaved, s
   const [mcp, setMcp] = useState<McpStatus>(emptyMcp);
   const [copied, setCopied] = useState<'token' | 'snippet' | null>(null);
 
+  // The API key arrives from the system keychain shortly after start-up; fill it in
+  // unless a key was already typed.
+  useEffect(() => {
+    const reload = () =>
+      setConfig((current) => (current.apiKey ? current : { ...current, apiKey: loadAiConfig().apiKey }));
+    window.addEventListener('box:ai-config-loaded', reload);
+    return () => window.removeEventListener('box:ai-config-loaded', reload);
+  }, []);
+
   const preset = providerPreset(config.provider);
   const ready = isAiConfigured(config);
   const mcpSupported = Boolean(nativeMcp);

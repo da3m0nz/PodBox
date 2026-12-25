@@ -58,6 +58,44 @@ export interface AiConfig {
 }
 
 const CONFIG_KEY = 'box:ai-config';
+const SECRET_NAME = 'ai-api-key';
+
+// On desktop the API key lives in the system keychain (src-tauri/src/secrets.rs) and
+// only the provider, model and address stay in localStorage. The key is read once at
+// start-up by initAiSecrets() and kept in memory, so loadAiConfig() stays synchronous.
+// Where there is no keychain (browser, Android) the key stays in localStorage as before.
+let keychain = false;
+let cachedKey = '';
+
+type SecretAction = 'get' | 'set' | 'delete';
+const secret = async (action: SecretAction, value?: string): Promise<string | null> => {
+  const { invoke } = await import('@tauri-apps/api/core');
+  return invoke<string | null>('secret', { name: SECRET_NAME, action, value: value ?? null });
+};
+
+/** Reads the key from the keychain and moves a key still in localStorage into it. */
+export const initAiSecrets = async (): Promise<void> => {
+  const { isTauri } = await import('@tauri-apps/api/core');
+  if (!isTauri()) return;
+  try {
+    const stored = await secret('get');
+    keychain = true;
+    const raw = localStorage.getItem(CONFIG_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Partial<AiConfig>) : {};
+    const legacy = typeof parsed.apiKey === 'string' ? parsed.apiKey : '';
+    if (legacy) {
+      if (!stored) await secret('set', legacy);
+      delete parsed.apiKey;
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(parsed));
+    }
+    cachedKey = stored || legacy;
+    window.dispatchEvent(new Event('box:ai-config-loaded'));
+  } catch (error) {
+    // No keychain (Android, or Linux without a Secret Service): keep localStorage.
+    keychain = false;
+    if (String(error) !== 'unavailable') console.warn('Keychain unavailable:', error);
+  }
+};
 
 export const providerPreset = (id: AiProviderId): AiProviderPreset =>
   AI_PROVIDERS.find((item) => item.id === id) ?? AI_PROVIDERS[0];
@@ -74,7 +112,7 @@ export const loadAiConfig = (): AiConfig => {
   if (typeof localStorage === 'undefined') return defaultAiConfig();
   try {
     const raw = localStorage.getItem(CONFIG_KEY);
-    if (!raw) return defaultAiConfig();
+    if (!raw) return { ...defaultAiConfig(), apiKey: keychain ? cachedKey : '' };
     const parsed = JSON.parse(raw) as Partial<AiConfig>;
     const provider: AiProviderId =
       parsed.provider && AI_PROVIDERS.some((item) => item.id === parsed.provider)
@@ -83,7 +121,7 @@ export const loadAiConfig = (): AiConfig => {
     const fallback = defaultAiConfig(provider);
     return {
       provider,
-      apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
+      apiKey: keychain ? cachedKey : typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
       model: typeof parsed.model === 'string' && parsed.model.trim() ? parsed.model : fallback.model,
       baseUrl:
         typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim() ? parsed.baseUrl : fallback.baseUrl,
@@ -95,13 +133,26 @@ export const loadAiConfig = (): AiConfig => {
 
 export const saveAiConfig = (config: AiConfig): void => {
   try {
-    localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+    if (keychain) {
+      const { apiKey, ...rest } = config;
+      if (apiKey !== cachedKey) {
+        cachedKey = apiKey;
+        void secret('set', apiKey).catch((error) => console.error('Could not save the API key:', error));
+      }
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(rest));
+    } else {
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+    }
   } catch {
     /* Storage disabled: the key simply stops persisting. */
   }
 };
 
 export const clearAiConfig = (): void => {
+  if (keychain) {
+    cachedKey = '';
+    void secret('delete').catch((error) => console.error('Could not remove the API key:', error));
+  }
   try {
     localStorage.removeItem(CONFIG_KEY);
   } catch {

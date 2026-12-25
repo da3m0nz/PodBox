@@ -10,8 +10,10 @@ import { AppErrorBoundary } from './components/shell/AppErrorBoundary';
 import { AuthProvider } from './lib/auth';
 import { afterFirstPaint, runWhenIdle } from './lib/idle';
 import { applyAppearance, getStoredAppearance } from './lib/appearance';
+import { initAiSecrets } from './lib/ai/config';
 
 applyAppearance(getStoredAppearance());
+void initAiSecrets();
 
 initializeStorage()
   .then(start)
@@ -51,6 +53,16 @@ function start() {
       runWhenIdle(() => {
         import('./lib/sync').then((mod) => mod.syncManager.init()).catch(() => {});
       });
+
+    runWhenIdle(() => {
+      Promise.all([import('./lib/updates'), import('./lib/toast'), import('./lib/jalali')])
+        .then(([updates, { toast }, { toPersianDigits }]) =>
+          updates.startUpdateChecks((version) =>
+            toast.show(`نسخهٔ ${toPersianDigits(version)} پادباکس آمده است. تنظیمات ← دربارهٔ پادباکس`),
+          ),
+        )
+        .catch(() => {});
+    });
   });
 
   if (isTauri()) {

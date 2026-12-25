@@ -2,6 +2,7 @@
 // operations so that task updates, validation and UI notifications stay shared.
 use serde_json::{json, Value};
 use std::{
+    collections::HashMap,
     io::Read,
     sync::{mpsc, Arc, Mutex},
     time::Duration,
@@ -15,7 +16,8 @@ struct Session {
     tools: Vec<Value>,
     port: Option<u16>,
     generation: u64,
-    pending: Option<(String, mpsc::Sender<Value>)>,
+    // One entry per tool call in flight, so a slow call doesn't block or replace others.
+    pending: HashMap<String, mpsc::Sender<Value>>,
 }
 
 #[derive(Default)]
@@ -43,16 +45,13 @@ fn dispatch(app: &AppHandle, state: &Mutex<Session>, generation: u64, body: &Val
             }
             let id = uuid::Uuid::new_v4().to_string();
             let (tx, rx) = mpsc::channel();
-            s.pending = Some((id.clone(), tx));
+            s.pending.insert(id.clone(), tx);
             drop(s);
             let sent=app.emit_to("main","podbox-mcp",json!({"id":id,"name":p["name"],"args":p.get("arguments").cloned().unwrap_or(json!({}))}));
             let reply = sent
                 .ok()
                 .and_then(|_| rx.recv_timeout(Duration::from_secs(60)).ok());
-            let mut s = state.lock().unwrap();
-            if s.generation == generation {
-                s.pending = None;
-            }
+            state.lock().unwrap().pending.remove(&id);
             let Some(data) = reply else {
                 return error(-32001, "Tool unavailable or timed out");
             };
@@ -61,6 +60,11 @@ fn dispatch(app: &AppHandle, state: &Mutex<Session>, generation: u64, body: &Val
         _ => return error(-32601, "Unknown method"),
     };
     json!({"result":result})
+}
+
+/// Compares in constant time, so response timing doesn't reveal the token.
+fn same(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
 fn handle(app: &AppHandle, state: &Mutex<Session>, generation: u64, mut req: Request) {
@@ -73,6 +77,7 @@ fn handle(app: &AppHandle, state: &Mutex<Session>, generation: u64, mut req: Req
     if req.method() != &Method::Post {
         return reject(req, 405);
     }
+    // Browsers always send Origin, so this keeps web pages from reaching the server.
     if req.headers().iter().any(|h| h.field.equiv("Origin")) {
         return reject(req, 403);
     }
@@ -80,7 +85,8 @@ fn handle(app: &AppHandle, state: &Mutex<Session>, generation: u64, mut req: Req
         let s = state.lock().unwrap();
         s.generation == generation
             && req.headers().iter().any(|h| {
-                h.field.equiv("Authorization") && h.value.as_str() == format!("Bearer {}", s.token)
+                h.field.equiv("Authorization")
+                    && same(h.value.as_str().as_bytes(), format!("Bearer {}", s.token).as_bytes())
             })
     };
     if !allowed {
@@ -126,10 +132,8 @@ pub fn mcp(
     }
     let mut s = state.0.lock().map_err(|_| "MCP unavailable")?;
     if action == "result" {
-        if s.pending.as_ref().is_some_and(|(id, _)| value["id"] == *id) {
-            if let Some((_, tx)) = s.pending.take() {
-                let _ = tx.send(value["data"].clone());
-            }
+        if let Some(tx) = value["id"].as_str().and_then(|id| s.pending.remove(id)) {
+            let _ = tx.send(value["data"].clone());
         }
         return Ok(Value::Null);
     }
@@ -156,7 +160,7 @@ pub fn mcp(
     if action == "enabled" && value == false {
         s.generation += 1;
         s.port = None;
-        s.pending = None;
+        s.pending.clear();
     }
     if action == "enabled" && value == true && s.port.is_none() {
         let (port, server) = (7331..7341)
@@ -172,7 +176,12 @@ pub fn mcp(
         std::thread::spawn(move || {
             while shared.lock().unwrap().generation == generation {
                 match server.recv_timeout(Duration::from_millis(300)) {
-                    Ok(Some(req)) => handle(&app, &shared, generation, req),
+                    // Each request on its own thread: a tool waiting on the interface
+                    // (up to 60 s) must not hold up other clients or pings.
+                    Ok(Some(req)) => {
+                        let (app, shared) = (app.clone(), shared.clone());
+                        std::thread::spawn(move || handle(&app, &shared, generation, req));
+                    }
                     Ok(None) => continue,
                     Err(_) => break,
                 }
@@ -182,4 +191,17 @@ pub fn mcp(
     Ok(
         json!({"available":true,"running":s.port.is_some(),"enabled":s.port.is_some(),"port":s.port,"url":s.port.map(|p|format!("http://127.0.0.1:{p}/mcp")),"token":s.token}),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::same;
+
+    #[test]
+    fn compares_tokens() {
+        assert!(same(b"Bearer abc", b"Bearer abc"));
+        assert!(!same(b"Bearer abd", b"Bearer abc"));
+        assert!(!same(b"Bearer ab", b"Bearer abc"));
+        assert!(!same(b"", b"Bearer abc"));
+    }
 }

@@ -1,9 +1,9 @@
 [package]
 name = "podbox"
-version = "0.2.2"
+version = "0.3.0"
 edition = "2021"
 license = "MIT"
-authors = ["PodBox contributors"]
+authors = ["YoRHa Software"]
 description = "Persian offline workspace for notes, tasks and focus"
 
 [lib]
@@ -34,5 +34,12 @@ debug = 0
 strip = true
 lto = "thin"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
+
 [target.'cfg(windows)'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
 tauri-plugin-taskbar = "0.1.0"

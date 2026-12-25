@@ -30,6 +30,8 @@ import {
 } from '@/lib/appearance';
 import { AssistantSettings } from '@/components/assistant/AssistantSettings';
 import { toast } from '@/lib/toast';
+import { isTauri } from '@tauri-apps/api/core';
+import { APP_VERSION, RELEASES_URL, availableUpdate, checkForUpdate } from '@/lib/updates';
 import { shortcutLabel } from '@/lib/platform';
 import {
   RiSettings3Line,
@@ -289,6 +291,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [busyBackup, setBusyBackup] = useState(false);
   const [syncingNow, setSyncingNow] = useState(false);
   const [busyDemo, setBusyDemo] = useState(false);
+  const [update, setUpdate] = useState<string | null>(() => availableUpdate());
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
   const demoActive = isDemoMode();
   const backupInputRef = useRef<HTMLInputElement>(null);
 
@@ -1060,10 +1064,53 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   فضای کار یکپارچه فارسی برای یادداشت‌ها، کارها، باکس‌ها و تقویم
                 </p>
               </div>
-              <SectionCard title="PodBox · ۰.۲.۱">
+              <SectionCard title={`PodBox · ${toPersianDigits(APP_VERSION)}`}>
                 <p className="px-4 py-3 text-xs leading-6 text-muted-foreground">
-                  بر پایهٔ Box اثر مهدی خدادادی، با مجوز MIT. نسخهٔ دسکتاپ با Rust و Tauri ساخته شده است.
+                  ساختهٔ YoRHa Software، بر پایهٔ Box اثر مهدی خدادادی، با مجوز MIT. نسخهٔ دسکتاپ با Rust و Tauri ساخته شده است.
                 </p>
+                {isTauri() && (
+                  <SettingRow
+                    title={
+                      update
+                        ? `نسخهٔ ${toPersianDigits(update)} آماده است`
+                        : 'به‌روزرسانی'
+                    }
+                    description={
+                      update
+                        ? 'فایل نصب را از صفحهٔ انتشار بگیرید. داده‌های شما حفظ می‌شوند، ولی پیش از نصب یک خروجی JSON بگیرید.'
+                        : 'پادباکس روزی یک بار نسخهٔ تازه را در GitHub بررسی می‌کند.'
+                    }
+                    control={
+                      update ? (
+                        <a
+                          href={RELEASES_URL}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-secondary"
+                        >
+                          دریافت
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={checkingUpdate}
+                          onClick={() => {
+                            setCheckingUpdate(true);
+                            void checkForUpdate(true).then((latest) => {
+                              setUpdate(latest);
+                              setCheckingUpdate(false);
+                              if (!latest) toast.show('پادباکس به‌روز است');
+                            });
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50 cursor-pointer"
+                        >
+                          {checkingUpdate && <RiRefreshLine className="size-3.5 animate-spin" />}
+                          <span>بررسی</span>
+                        </button>
+                      )
+                    }
+                  />
+                )}
               </SectionCard>
               <SectionCard title="حالت دمو">
                 <SettingRow

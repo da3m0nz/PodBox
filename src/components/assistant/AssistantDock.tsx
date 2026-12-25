@@ -234,6 +234,13 @@ export const AssistantDock: React.FC<AssistantDockProps> = ({
     return () => window.removeEventListener('box:open-assistant', openAssistant);
   }, [tap]);
 
+  // The API key arrives from the system keychain shortly after start-up.
+  useEffect(() => {
+    const reload = () => setConfig(loadAiConfig());
+    window.addEventListener('box:ai-config-loaded', reload);
+    return () => window.removeEventListener('box:ai-config-loaded', reload);
+  }, []);
+
   // Selected note text arrives here, so the person chooses what to do with it.
   useEffect(() => {
     const askAboutSelection = (event: Event) => {
