@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512">
- <rect width="128" height="128" fill="#113c3b" rx="34"/>
- <path d="M22 46 59 25Q64 22 69 25L106 46 64 70Z" fill="#bcf7c8"/>
- <path d="M22 54 60 76V107L28 89Q22 86 22 79Z" fill="#4bcaa7"/>
- <path d="M68 76 106 54V79Q106 86 100 89L68 107Z" fill="#87e7bd"/>
- <path d="m49 46 15-9 15 9-15 9z" fill="#113c3b"/>
-</svg>
+<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><title>PodBox</title><rect width="128" height="128" rx="29" fill="#FF85AD"/><g fill="#1F1E1C"><rect x="21" y="17" width="81" height="94" rx="14"/><path fill="#FF85AD" d="M37 16H52V41L44.5 35L37 41Z"/><g transform="translate(56 69) rotate(-6) scale(1.0)" fill="#FFF9E9"><path d="M-23 -2A7.6 7.6 0 1 1 -9 -6Q-8 -4 -11 -4Q-16 -4 -21 -1Q-23 0 -23 -2ZM23 -2A7.6 7.6 0 1 0 9 -6Q8 -4 11 -4Q16 -4 21 -1Q23 0 23 -2ZM-5 7H5A5 5 0 0 1 -5 7Z"/></g><path d="M93 39H110M93 64H110M93 89H110" fill="none" stroke="#FF85AD" stroke-width="17" stroke-linecap="round"/><path d="M93 39H110M93 64H110M93 89H110" fill="none" stroke="#1F1E1C" stroke-width="8" stroke-linecap="round"/></g></svg>
